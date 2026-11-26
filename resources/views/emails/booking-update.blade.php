@@ -1,19 +1,15 @@
-<div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #222;">
-    <h2 style="margin-bottom: 4px;">Hello {{ $client->name }},</h2>
+<div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #222; line-height: 1.6;">
+    <h2 style="margin-bottom: 8px;">Hello {{ $client->name }},</h2>
 
     @if ($appointment)
-        <p>Your appointment has been <strong>confirmed</strong>.</p>
+        <p>Your appointment with <strong>{{ config('app.name') }}</strong> has been scheduled.</p>
 
-        <p>
-            <strong>Date &amp; time:</strong>
-            {{ $appointment->scheduled_date_time->format('F j, Y \a\t g:i A') }}
+        <p style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px 16px;">
+            <strong>Date:</strong> {{ $appointment->scheduled_date->format('l, F j, Y') }}<br>
+            <strong>Time:</strong> {{ $appointment->formattedTimeRange() }}
         </p>
     @else
-        <p>
-            Thank you for your inquiry. Unfortunately, both of your preferred time slots
-            are already booked. Please submit a new inquiry with alternative dates, or reply
-            to this email and we will help you find a time.
-        </p>
+        <p>We received your inquiry, but your preferred date slots were fully booked at the moment.</p>
     @endif
 
     <p>
@@ -21,9 +17,19 @@
         {{ $inquiry->services->pluck('service_name')->join(', ') }}
     </p>
 
-    @if ($appointment)
-        <p>If you need to change your schedule, please reply to this email.</p>
+    @if ($manageUrl)
+        <p style="margin: 20px 0;">
+            <a
+                href="{{ $manageUrl }}"
+                style="display: inline-block; background: #FFE000; color: #111; font-weight: bold; text-decoration: none; padding: 12px 20px; border-radius: 8px;"
+            >
+                {{ $appointment ? 'Manage, Reschedule, or Cancel Booking' : 'Choose an Available Schedule' }}
+            </a>
+        </p>
+        <p style="font-size: 13px; color: #555;">
+            Online editing, rescheduling, and cancellation close 24 hours before your scheduled appointment.
+        </p>
     @endif
 
-    <p>Thank you,<br>{{ config('app.name') }}</p>
+    <p style="margin-top: 24px;">Thank you,<br><strong>{{ config('app.name') }}</strong></p>
 </div>

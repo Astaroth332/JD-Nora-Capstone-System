@@ -13,18 +13,32 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class BookingUpdateMail extends Mailable
+class BookingUpdateMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
+
+    public int $tries = 3;
+
+    /**
+     * @var array<int, int>
+     */
+    public array $backoff = [10, 30, 60];
+
+    public int $timeout = 60;
 
     /**
      * Create a new message instance.
      */
-   public function __construct(
+    public function __construct(
         public Client $client,
         public Inquiry $inquiry,
         public ?Appointment $appointment = null,
-    ) {}
+        public ?string $rescheduleUrl = null,
+        public ?string $manageUrl = null,
+    ) {
+        $this->manageUrl ??= $inquiry->manageUrl($appointment);
+        $this->afterCommit();
+    }
 
     public function envelope(): Envelope
     {
@@ -37,7 +51,12 @@ class BookingUpdateMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'emails.booking-update');
+        $this->inquiry->loadMissing('services');
+
+        return new Content(
+            view: 'emails.booking-update',
+            text: 'emails.booking-update-text',
+        );
     }
 
     /**

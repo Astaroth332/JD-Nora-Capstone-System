@@ -19,8 +19,10 @@ return new class extends Migration
             $table->foreignIdFor(Client::class)->constrained()->cascadeOnDelete();
             $table->foreignIdFor(Inquiry::class)->constrained()->cascadeOnDelete();
             $table->foreignIdFor(User::class)->nullable();
-            $table->dateTime('scheduled_date_time');
-            $table->enum('status', ['confirmed', 'cancelled', 'completed'])->default('confirmed');
+            $table->date('scheduled_date');
+            $table->time('start_time');
+            $table->time('end_time');
+            $table->enum('status', ['pending', 'ongoing', 'cancelled', 'completed'])->default('pending');
             $table->timestamps();
         });
     }

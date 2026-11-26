@@ -13,12 +13,17 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+            $table->string('fname');
+            $table->string('lname');
             $table->boolean('is_active')->default(true);
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->enum('role', ['admin', 'staff'])->default('staff');
+            $table->enum('status', ['available', 'leave', 'unavailable'])->default('available');
+            $table->string('phone_number');
+            $table->date('birthday');
+            $table->string('address');
             $table->rememberToken();
             $table->timestamps();
         });

@@ -56,6 +56,10 @@
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
         ],
+        "queue": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan queue:work --tries=3 --timeout=60 --sleep=3"
+        ],
         "lint": [
             "pint --parallel"
         ],

@@ -18,9 +18,11 @@ return new class extends Migration
             $table->id();
             $table->foreignIdFor(Client::class);
             $table->text('job_description');
-            $table->dateTime('first_date_time_choice');
-            $table->dateTime('second_date_time_choice');
-            $table->enum('status', ['new', 'pending', 'contacted', 'quoted', 'closed'])->default('new');
+            $table->date('first_date_choice');
+            $table->date('second_date_choice');
+            $table->enum('preferred_time', ['morning', 'evening', 'anytime'])
+                ->default('anytime');
+            $table->enum('status', ['pending', 'ongoing', 'confirmed', 'quoted', 'cancelled', 'completed'])->default('pending');
             $table->timestamps();
         });
 

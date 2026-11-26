@@ -1,3 +1,4 @@
+
 <?php
 
 use App\Concerns\ProfileValidationRules;
@@ -12,20 +13,32 @@ use Livewire\Component;
 new #[Title('Profile settings')] class extends Component {
     use ProfileValidationRules;
 
-    public string $name = '';
+    public string $fname = '';
+    public string $lname = '';
     public string $email = '';
+    public string $phone_number = '';
+    public string $birthday = '';
+    public string $address = '';
 
     /**
-     * Mount the component.
+     * Load the authenticated user's information.
      */
     public function mount(): void
     {
-        $this->name = Auth::user()->name;
-        $this->email = Auth::user()->email;
+        $user = Auth::user();
+
+        $this->fname = $user->fname;
+        $this->lname = $user->lname;
+        $this->email = $user->email;
+        $this->phone_number = $user->phone_number;
+        $this->birthday = $user->birthday
+            ? \Illuminate\Support\Carbon::parse($user->birthday)->toDateString()
+            : '';
+        $this->address = $user->address;
     }
 
     /**
-     * Update the profile information for the currently authenticated user.
+     * Update the profile information.
      */
     public function updateProfileInformation(): void
     {
@@ -41,11 +54,14 @@ new #[Title('Profile settings')] class extends Component {
 
         $user->save();
 
-        Flux::toast(variant: 'success', text: __('Profile updated.'));
+        Flux::toast(
+            variant: 'success',
+            text: __('Profile updated.')
+        );
     }
 
     /**
-     * Send an email verification notification to the current user.
+     * Resend email verification notification.
      */
     public function resendVerificationNotification(): void
     {
@@ -65,7 +81,8 @@ new #[Title('Profile settings')] class extends Component {
     #[Computed]
     public function hasUnverifiedEmail(): bool
     {
-        return Auth::user() instanceof MustVerifyEmail && ! Auth::user()->hasVerifiedEmail();
+        return Auth::user() instanceof MustVerifyEmail
+            && ! Auth::user()->hasVerifiedEmail();
     }
 
     #[Computed]
@@ -79,21 +96,53 @@ new #[Title('Profile settings')] class extends Component {
 <section class="w-full">
     @include('partials.settings-heading')
 
-    <flux:heading level="2" class="sr-only">{{ __('Profile settings') }}</flux:heading>
+    <flux:heading level="2" class="sr-only">
+        {{ __('Profile settings') }}
+    </flux:heading>
 
-    <x-pages::settings.layout :heading="__('Profile')" :subheading="__('Update your name and email address')">
+    <x-pages::settings.layout
+        :heading="__('Profile')"
+        :subheading="__('Update your personal information')"
+    >
         <form wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
-            <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
 
+            <!-- First Name -->
+            <flux:input
+                wire:model="fname"
+                :label="__('First Name')"
+                type="text"
+                required
+                autocomplete="given-name"
+            />
+
+            <!-- Last Name -->
+            <flux:input
+                wire:model="lname"
+                :label="__('Last Name')"
+                type="text"
+                required
+                autocomplete="family-name"
+            />
+
+            <!-- Email -->
             <div>
-                <flux:input wire:model="email" :label="__('Email')" type="email" required autocomplete="email" />
+                <flux:input
+                    wire:model="email"
+                    :label="__('Email')"
+                    type="email"
+                    required
+                    autocomplete="email"
+                />
 
                 @if ($this->hasUnverifiedEmail)
                     <div>
                         <flux:text class="mt-4">
                             {{ __('Your email address is unverified.') }}
 
-                            <flux:link class="text-sm cursor-pointer" wire:click.prevent="resendVerificationNotification">
+                            <flux:link
+                                class="text-sm cursor-pointer"
+                                wire:click.prevent="resendVerificationNotification"
+                            >
                                 {{ __('Click here to re-send the verification email.') }}
                             </flux:link>
                         </flux:text>
@@ -107,18 +156,52 @@ new #[Title('Profile settings')] class extends Component {
                 @endif
             </div>
 
-            <div class="flex items-center gap-4">
-                <div class="flex items-center justify-end">
-                    <flux:button variant="primary" type="submit" class="w-full" data-test="update-profile-button">
-                        {{ __('Save') }}
-                    </flux:button>
-                </div>
+            <!-- Phone Number -->
+            <flux:input
+                wire:model="phone_number"
+                :label="__('Phone Number')"
+                type="text"
+                required
+                autocomplete="tel"
+                placeholder="09XXXXXXXXX"
+            />
 
+            <!-- Birthday -->
+            <flux:input
+                wire:model="birthday"
+                :label="__('Birthday')"
+                type="date"
+                required
+                autocomplete="bday"
+            />
+
+            <!-- Address -->
+            <flux:input
+                wire:model="address"
+                :label="__('Address')"
+                type="text"
+                required
+                autocomplete="street-address"
+            />
+
+            <!-- Save Button -->
+            <div class="flex items-center gap-4">
+                <flux:button
+                    variant="primary"
+                    type="submit"
+                    wire:loading.attr="disabled"
+                    wire:target="updateProfileInformation"
+                    data-test="update-profile-button"
+                >
+                    {{ __('Save') }}
+                </flux:button>
             </div>
+
         </form>
 
         @if ($this->showDeleteUser)
             <livewire:pages::settings.delete-user-form />
         @endif
+
     </x-pages::settings.layout>
 </section>

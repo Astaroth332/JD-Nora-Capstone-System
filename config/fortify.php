@@ -143,7 +143,7 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Public registration is disabled; admins create staff accounts via StaffRegistrationController.
         Features::resetPasswords(),
         Features::emailVerification(),
     ],
