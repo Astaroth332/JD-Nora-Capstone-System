@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Service;
 use App\Models\User;
 use App\Notifications\QueuedVerifyEmail;
 use Illuminate\Support\Facades\Hash;
@@ -257,4 +258,50 @@ test('admin can search and filter users by role and status', function () {
         ->set('search', 'Elena Tech')
         ->assertSee('Elena Tech')
         ->assertDontSee('Marco Leave');
+});
+
+test('admin can assign and update multiple service specialties for staff and view specialty badges', function () {
+    Notification::fake();
+
+    $admin = User::factory()->admin()->create();
+    $solar = Service::factory()->create(['service_name' => 'Solar Installation', 'is_active' => true]);
+    $electrical = Service::factory()->create(['service_name' => 'Electrical Services', 'is_active' => true]);
+    $plumbing = Service::factory()->create(['service_name' => 'Plumbing', 'is_active' => true]);
+
+    actingAs($admin);
+
+    $component = Livewire::test('pages::users')
+        ->call('openAddModal')
+        ->set('fname', 'Multi')
+        ->set('lname', 'Specialist')
+        ->set('email', 'multi.specialist@example.com')
+        ->set('phone_number', '09175556666')
+        ->set('birthday', '1994-05-10')
+        ->set('address', 'Morong, Rizal')
+        ->set('role', 'staff')
+        ->set('status', 'available')
+        ->set('is_active', '1')
+        ->set('selectedServiceIds', [(string) $solar->id, (string) $electrical->id])
+        ->set('password', 'SecretPass123!')
+        ->set('password_confirmation', 'SecretPass123!')
+        ->call('createUser')
+        ->assertHasNoErrors()
+        ->assertSee('Solar Installation')
+        ->assertSee('Electrical Services');
+
+    $staff = User::where('email', 'multi.specialist@example.com')->firstOrFail();
+
+    expect($staff->services()->orderBy('services.id')->pluck('services.id')->all())
+        ->toBe([$solar->id, $electrical->id]);
+
+    $component
+        ->call('openEditModal', $staff->id)
+        ->assertSet('selectedServiceIds', [(string) $solar->id, (string) $electrical->id])
+        ->set('selectedServiceIds', [(string) $electrical->id, (string) $plumbing->id])
+        ->call('updateUser')
+        ->assertHasNoErrors()
+        ->assertSee('Plumbing');
+
+    expect($staff->fresh()->services()->orderBy('services.id')->pluck('services.id')->all())
+        ->toBe([$electrical->id, $plumbing->id]);
 });

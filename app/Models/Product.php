@@ -6,14 +6,13 @@ use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'product_name',
     'brand',
-    'service_id',
+    'category',
     'img_path',
     'unit_price',
     'is_active',
@@ -54,14 +53,6 @@ class Product extends Model
         }
 
         return Storage::disk('public')->url($this->img_path);
-    }
-
-    /**
-     * @return BelongsTo<Service, $this>
-     */
-    public function service(): BelongsTo
-    {
-        return $this->belongsTo(Service::class);
     }
 
     /**

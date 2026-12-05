@@ -15,7 +15,7 @@
         <div class="mt-6 w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 text-left text-xs text-zinc-600 shadow-xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
             <p class="font-bold text-zinc-950 dark:text-white">{{ __('JG-Nora Builders Office') }}</p>
             <p class="mt-1">65 National Road, Morong, 1860 Rizal, Calabarzon, Philippines</p>
-            <p class="mt-1">{{ __('Phone:') }} +63 912 345 6789 &bull; {{ __('Email:') }} jgnorabuilders@gmail.com</p>
+            <p class="mt-1">{{ __('Phone:') }} +63 912 345 6789 &bull; {{ __('Email:') }} jdnorabuilder@gmail.com</p>
         </div>
 
         <div class="mt-8 flex flex-wrap items-center justify-center gap-3">

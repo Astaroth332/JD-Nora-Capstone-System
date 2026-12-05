@@ -6,7 +6,6 @@ use Database\Factories\ServiceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Service extends Model
@@ -35,19 +34,31 @@ class Service extends Model
     }
 
     /**
-     * @return HasMany<Product, $this>
+     * @return BelongsToMany<User, $this>
      */
-    public function products(): HasMany
+    public function users(): BelongsToMany
     {
-        return $this->hasMany(Product::class);
+        return $this->belongsToMany(User::class, 'service_user')
+            ->withTimestamps();
     }
 
     /**
-     * @return HasMany<Supplier, $this>
+     * @return BelongsToMany<User, $this>
      */
-    public function suppliers(): HasMany
+    public function staff(): BelongsToMany
     {
-        return $this->hasMany(Supplier::class);
+        return $this->belongsToMany(User::class, 'service_user')
+            ->where('users.role', 'staff')
+            ->withTimestamps();
+    }
+
+    /**
+     * @return BelongsToMany<Appointment, $this>
+     */
+    public function appointments(): BelongsToMany
+    {
+        return $this->belongsToMany(Appointment::class, 'appointment_service')
+            ->withTimestamps();
     }
 
     public function iconName(): string

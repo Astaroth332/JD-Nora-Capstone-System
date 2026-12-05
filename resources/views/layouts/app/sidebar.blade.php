@@ -70,6 +70,21 @@
                     </a>
                 @endcan
 
+                @can('manage-staff-tasks')
+                    <a
+                        href="{{ route('tasks') }}"
+                        wire:navigate
+                        @class([
+                            'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                            'bg-[#FFE000] font-semibold text-zinc-950 shadow-xs' => request()->routeIs('tasks'),
+                            'text-zinc-200 hover:bg-white/10 hover:text-white' => ! request()->routeIs('tasks'),
+                        ])
+                    >
+                        <flux:icon.clipboard-document-list class="size-5 shrink-0" />
+                        <span>{{ __('Task Management') }}</span>
+                    </a>
+                @endcan
+
                 @can('manage-suppliers')
                     <a
                         href="{{ route('suppliers') }}"
@@ -148,7 +163,7 @@
         <flux:spacer />
 
         <div class="flex items-center gap-3">
-            <flux:button variant="ghost" size="sm" icon="bell" aria-label="{{ __('Notifications') }}" />
+            <livewire:notification-bell />
 
             <flux:dropdown position="bottom" align="end">
                 <button

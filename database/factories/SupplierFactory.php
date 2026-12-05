@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Models\Service;
 use App\Models\Supplier;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -20,23 +19,19 @@ class SupplierFactory extends Factory
     {
         return [
             'supplier_name' => fake()->company(),
-            'service_id' => Service::factory(),
+            'category' => fake()->randomElement([
+                'General Hardware',
+                'Solar Equipment',
+                'Electrical Supply',
+                'Plumbing Supply',
+                'Steel & Aggregates',
+            ]),
             'phone_number' => '09'.fake()->numerify('#########'),
             'contact_person' => fake()->name(),
             'email' => fake()->unique()->companyEmail(),
             'address' => fake()->address(),
             'is_active' => true,
         ];
-    }
-
-    /**
-     * Indicate that the supplier is a general / multi-service supplier.
-     */
-    public function general(): static
-    {
-        return $this->state(fn (array $attributes): array => [
-            'service_id' => null,
-        ]);
     }
 
     /**

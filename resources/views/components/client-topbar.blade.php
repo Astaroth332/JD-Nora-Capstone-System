@@ -13,9 +13,9 @@
 
             <span class="hidden text-zinc-950/35 sm:inline">|</span>
 
-            <a href="mailto:jgnorabuilders@gmail.com" class="inline-flex items-center gap-1.5 transition hover:underline">
+            <a href="mailto:jdnorabuilder@gmail.com" class="inline-flex items-center gap-1.5 transition hover:underline">
                 <flux:icon.envelope class="size-3.5 shrink-0" />
-                <span>jgnorabuilders@gmail.com</span>
+                <span>jdnorabuilder@gmail.com</span>
             </a>
         </div>
     </div>

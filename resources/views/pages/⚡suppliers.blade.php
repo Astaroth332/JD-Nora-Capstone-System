@@ -1,10 +1,9 @@
 <?php
 
-use App\Models\Service;
 use App\Models\Supplier;
 use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -17,7 +16,7 @@ new #[Title('Supplier Management')] class extends Component
 
     public string $search = '';
 
-    public string $serviceFilter = 'all';
+    public string $categoryFilter = 'all';
 
     public string $statusFilter = 'all';
 
@@ -27,13 +26,11 @@ new #[Title('Supplier Management')] class extends Component
 
     public ?int $editingSupplierId = null;
 
-    public ?int $editingServiceId = null;
-
     public int $editingProductsCount = 0;
 
     public string $supplier_name = '';
 
-    public ?string $service_id = '';
+    public string $category = '';
 
     public string $phone_number = '';
 
@@ -55,7 +52,7 @@ new #[Title('Supplier Management')] class extends Component
         $this->resetPage();
     }
 
-    public function updatedServiceFilter(): void
+    public function updatedCategoryFilter(): void
     {
         $this->resetPage();
     }
@@ -67,7 +64,7 @@ new #[Title('Supplier Management')] class extends Component
 
     public function clearFilters(): void
     {
-        $this->reset(['search', 'serviceFilter', 'statusFilter']);
+        $this->reset(['search', 'categoryFilter', 'statusFilter']);
         $this->resetPage();
     }
 
@@ -93,36 +90,18 @@ new #[Title('Supplier Management')] class extends Component
     }
 
     /**
-     * All services for the toolbar service filter dropdown.
+     * Distinct typed supplier categories for the toolbar filter dropdown.
      *
-     * @return EloquentCollection<int, Service>
+     * @return SupportCollection<int, string>
      */
     #[Computed]
-    public function filterServices(): EloquentCollection
+    public function categories(): SupportCollection
     {
-        return Service::query()
-            ->orderBy('service_name')
-            ->get(['id', 'service_name', 'is_active']);
-    }
-
-    /**
-     * Active services for Add/Edit modals, plus the currently assigned service when editing an inactive one.
-     *
-     * @return EloquentCollection<int, Service>
-     */
-    #[Computed]
-    public function formServices(): EloquentCollection
-    {
-        return Service::query()
-            ->where(function ($query): void {
-                $query->where('is_active', true);
-
-                if ($this->editingServiceId !== null) {
-                    $query->orWhere('id', $this->editingServiceId);
-                }
-            })
-            ->orderBy('service_name')
-            ->get(['id', 'service_name', 'is_active']);
+        return Supplier::query()
+            ->where('category', '!=', '')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
     }
 
     /**
@@ -132,13 +111,8 @@ new #[Title('Supplier Management')] class extends Component
     public function suppliers(): LengthAwarePaginator
     {
         return Supplier::query()
-            ->with('service')
             ->withCount('products')
-            ->when($this->serviceFilter === 'general', fn ($query) => $query->whereNull('service_id'))
-            ->when(
-                $this->serviceFilter !== 'all' && $this->serviceFilter !== 'general',
-                fn ($query) => $query->where('service_id', (int) $this->serviceFilter)
-            )
+            ->when($this->categoryFilter !== 'all', fn ($query) => $query->where('category', $this->categoryFilter))
             ->when($this->statusFilter === 'active', fn ($query) => $query->where('is_active', true))
             ->when($this->statusFilter === 'inactive', fn ($query) => $query->where('is_active', false))
             ->when(trim($this->search) !== '', function ($query): void {
@@ -150,10 +124,10 @@ new #[Title('Supplier Management')] class extends Component
                     $query->where(function ($subQuery) use ($like): void {
                         $subQuery
                             ->where('supplier_name', 'like', $like)
+                            ->orWhere('category', 'like', $like)
                             ->orWhere('contact_person', 'like', $like)
                             ->orWhere('email', 'like', $like)
-                            ->orWhere('phone_number', 'like', $like)
-                            ->orWhereHas('service', fn ($serviceQuery) => $serviceQuery->where('service_name', 'like', $like));
+                            ->orWhere('phone_number', 'like', $like);
                     });
                 }
             })
@@ -168,7 +142,6 @@ new #[Title('Supplier Management')] class extends Component
 
         $this->resetValidation();
         $this->resetForm();
-        unset($this->formServices);
         $this->showAddModal = true;
     }
 
@@ -180,7 +153,7 @@ new #[Title('Supplier Management')] class extends Component
 
         $supplier = Supplier::create([
             'supplier_name' => $validated['supplier_name'],
-            'service_id' => filled($validated['service_id'] ?? null) ? (int) $validated['service_id'] : null,
+            'category' => trim($validated['category']),
             'phone_number' => $validated['phone_number'],
             'contact_person' => filled($validated['contact_person'] ?? null) ? $validated['contact_person'] : null,
             'email' => $validated['email'],
@@ -188,7 +161,7 @@ new #[Title('Supplier Management')] class extends Component
             'is_active' => (bool) $validated['is_active'],
         ]);
 
-        unset($this->suppliers, $this->stats, $this->filterServices, $this->formServices);
+        unset($this->suppliers, $this->stats, $this->categories);
         $this->showAddModal = false;
         $this->resetForm();
 
@@ -209,17 +182,15 @@ new #[Title('Supplier Management')] class extends Component
             ->findOrFail($supplierId);
 
         $this->editingSupplierId = $supplier->id;
-        $this->editingServiceId = $supplier->service_id;
         $this->editingProductsCount = (int) $supplier->products_count;
         $this->supplier_name = $supplier->supplier_name;
-        $this->service_id = $supplier->service_id !== null ? (string) $supplier->service_id : '';
+        $this->category = $supplier->category;
         $this->phone_number = $supplier->phone_number;
         $this->contact_person = (string) ($supplier->contact_person ?? '');
         $this->email = $supplier->email;
         $this->address = $supplier->address;
         $this->is_active = $supplier->is_active ? '1' : '0';
 
-        unset($this->formServices);
         $this->showEditModal = true;
     }
 
@@ -233,7 +204,7 @@ new #[Title('Supplier Management')] class extends Component
 
         $supplier->update([
             'supplier_name' => $validated['supplier_name'],
-            'service_id' => filled($validated['service_id'] ?? null) ? (int) $validated['service_id'] : null,
+            'category' => trim($validated['category']),
             'phone_number' => $validated['phone_number'],
             'contact_person' => filled($validated['contact_person'] ?? null) ? $validated['contact_person'] : null,
             'email' => $validated['email'],
@@ -241,7 +212,7 @@ new #[Title('Supplier Management')] class extends Component
             'is_active' => (bool) $validated['is_active'],
         ]);
 
-        unset($this->suppliers, $this->stats, $this->filterServices, $this->formServices);
+        unset($this->suppliers, $this->stats, $this->categories);
         $this->showEditModal = false;
         $this->resetForm();
 
@@ -258,7 +229,7 @@ new #[Title('Supplier Management')] class extends Component
     {
         return [
             'supplier_name' => ['required', 'string', 'max:255'],
-            'service_id' => ['nullable', 'integer', 'exists:services,id'],
+            'category' => ['required', 'string', 'max:255'],
             'phone_number' => ['required', 'string', 'max:255'],
             'contact_person' => ['nullable', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255'],
@@ -270,10 +241,9 @@ new #[Title('Supplier Management')] class extends Component
     protected function resetForm(): void
     {
         $this->editingSupplierId = null;
-        $this->editingServiceId = null;
         $this->editingProductsCount = 0;
         $this->supplier_name = '';
-        $this->service_id = '';
+        $this->category = '';
         $this->phone_number = '';
         $this->contact_person = '';
         $this->email = '';
@@ -297,7 +267,7 @@ new #[Title('Supplier Management')] class extends Component
                 {{ __('Supplier Management') }}
             </h1>
             <p class="mt-1 max-w-xl text-sm text-zinc-900/85">
-                {{ __('Manage JG-Nora Builders material suppliers, service specializations, contact details, and active status.') }}
+                {{ __('Manage JG-Nora Builders material suppliers, categories, contact details, and active status.') }}
             </p>
         </div>
     </div>
@@ -307,17 +277,16 @@ new #[Title('Supplier Management')] class extends Component
         <div class="lg:col-span-5">
             <flux:input
                 wire:model.live.debounce.300ms="search"
-                :placeholder="__('Search by supplier, service, contact, email, or phone...')"
+                :placeholder="__('Search by supplier, category, contact, email, or phone...')"
                 icon="magnifying-glass"
             />
         </div>
 
         <div class="lg:col-span-3">
-            <flux:select wire:model.live="serviceFilter" aria-label="{{ __('Filter by service') }}">
-                <flux:select.option value="all">{{ __('All Services') }}</flux:select.option>
-                <flux:select.option value="general">{{ __('General / Multi-Service') }}</flux:select.option>
-                @foreach ($this->filterServices as $serviceOption)
-                    <flux:select.option :value="(string) $serviceOption->id">{{ $serviceOption->service_name }}</flux:select.option>
+            <flux:select wire:model.live="categoryFilter" aria-label="{{ __('Filter by category') }}">
+                <flux:select.option value="all">{{ __('All Categories') }}</flux:select.option>
+                @foreach ($this->categories as $categoryOption)
+                    <flux:select.option :value="$categoryOption">{{ $categoryOption }}</flux:select.option>
                 @endforeach
             </flux:select>
         </div>
@@ -393,7 +362,7 @@ new #[Title('Supplier Management')] class extends Component
                 <thead>
                     <tr class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                         <th scope="col" class="py-3.5 pl-5 pr-3">{{ __('Supplier Name') }}</th>
-                        <th scope="col" class="px-3 py-3.5">{{ __('Service') }}</th>
+                        <th scope="col" class="px-3 py-3.5">{{ __('Category') }}</th>
                         <th scope="col" class="px-3 py-3.5">{{ __('Contact Person') }}</th>
                         <th scope="col" class="px-3 py-3.5">{{ __('Phone Number') }}</th>
                         <th scope="col" class="px-3 py-3.5">{{ __('Email') }}</th>
@@ -423,15 +392,9 @@ new #[Title('Supplier Management')] class extends Component
                             </td>
 
                             <td class="whitespace-nowrap px-3 py-3.5">
-                                @if ($supplier->service)
-                                    <span class="inline-flex items-center rounded-full bg-zinc-100 px-3 py-0.5 text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
-                                        {{ $supplier->service->service_name }}
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center rounded-full bg-amber-100 px-3 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
-                                        {{ __('General / Multi-Service Supplier') }}
-                                    </span>
-                                @endif
+                                <span class="inline-flex items-center rounded-full bg-zinc-100 px-3 py-0.5 text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+                                    {{ $supplier->category ?: '—' }}
+                                </span>
                             </td>
 
                             <td class="whitespace-nowrap px-3 py-3.5 text-sm text-zinc-700 dark:text-zinc-300">
@@ -485,7 +448,7 @@ new #[Title('Supplier Management')] class extends Component
                                 <p class="text-sm font-medium text-zinc-600 dark:text-zinc-400">
                                     {{ __('No suppliers match your current filters.') }}
                                 </p>
-                                @if ($search !== '' || $serviceFilter !== 'all' || $statusFilter !== 'all')
+                                @if ($search !== '' || $categoryFilter !== 'all' || $statusFilter !== 'all')
                                     <flux:button wire:click="clearFilters" size="sm" variant="ghost" class="mt-2">
                                         {{ __('Reset filters') }}
                                     </flux:button>
@@ -566,18 +529,13 @@ new #[Title('Supplier Management')] class extends Component
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <flux:input wire:model="supplier_name" :label="__('Supplier Name*')" type="text" required />
 
-                    <flux:field>
-                        <flux:label>{{ __('Service') }}</flux:label>
-                        <flux:select wire:model="service_id">
-                            <flux:select.option value="">{{ __('General / Multi-Service Supplier') }}</flux:select.option>
-                            @foreach ($this->formServices as $serviceOption)
-                                <flux:select.option :value="(string) $serviceOption->id">
-                                    {{ $serviceOption->service_name }}
-                                </flux:select.option>
-                            @endforeach
-                        </flux:select>
-                        <flux:error name="service_id" />
-                    </flux:field>
+                    <flux:input
+                        wire:model="category"
+                        :label="__('Category*')"
+                        type="text"
+                        placeholder="e.g., General Hardware, Electrical Supply"
+                        required
+                    />
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -628,7 +586,7 @@ new #[Title('Supplier Management')] class extends Component
                     </span>
                 </div>
                 <flux:text class="mt-1 text-sm">
-                    {{ __('Review or update supplier details, service specialization, and active status.') }}
+                    {{ __('Review or update supplier details, category, and active status.') }}
                 </flux:text>
             </div>
 
@@ -636,18 +594,13 @@ new #[Title('Supplier Management')] class extends Component
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <flux:input wire:model="supplier_name" :label="__('Supplier Name*')" type="text" required />
 
-                    <flux:field>
-                        <flux:label>{{ __('Service') }}</flux:label>
-                        <flux:select wire:model="service_id">
-                            <flux:select.option value="">{{ __('General / Multi-Service Supplier') }}</flux:select.option>
-                            @foreach ($this->formServices as $serviceOption)
-                                <flux:select.option :value="(string) $serviceOption->id">
-                                    {{ $serviceOption->service_name }}{{ ! $serviceOption->is_active ? ' ('.__('Inactive').')' : '' }}
-                                </flux:select.option>
-                            @endforeach
-                        </flux:select>
-                        <flux:error name="service_id" />
-                    </flux:field>
+                    <flux:input
+                        wire:model="category"
+                        :label="__('Category*')"
+                        type="text"
+                        placeholder="e.g., General Hardware, Electrical Supply"
+                        required
+                    />
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">

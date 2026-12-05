@@ -45,6 +45,7 @@ new #[Layout('layouts::guest')] #[Title('Appointment Reminder')] class extends C
         return match ($status) {
             'pending' => 'bg-[#FFE000] text-zinc-950',
             'ongoing' => 'bg-sky-300/90 text-sky-950',
+            'quoted' => 'bg-purple-200 text-purple-950',
             'completed' => 'bg-green-300/90 text-green-950',
             'cancelled' => 'bg-red-400 text-white',
             default => 'bg-zinc-200 text-zinc-800',
@@ -154,9 +155,9 @@ new #[Layout('layouts::guest')] #[Title('Appointment Reminder')] class extends C
                 </div>
 
                 <div class="rounded-xl bg-zinc-50 p-4 dark:bg-zinc-800/60">
-                    <dt class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Assigned Staff') }}</dt>
+                    <dt class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ __('Assigned Technician') }}</dt>
                     <dd class="mt-1 font-semibold text-zinc-950 dark:text-white">
-                        {{ $this->appointment->assignedStaff?->name ?? __('To be assigned by JG-Nora Builders') }}
+                        {{ $this->appointment->clientVisibleStaffName() ?? __('To be confirmed upon dispatch') }}
                     </dd>
                 </div>
 
@@ -209,7 +210,7 @@ new #[Layout('layouts::guest')] #[Title('Appointment Reminder')] class extends C
                 </span>
                 <span class="inline-flex items-center gap-1.5">
                     <flux:icon.envelope class="size-4 text-[#D4A800]" />
-                    <span>jgnorabuilders@gmail.com</span>
+                    <span>jdnorabuilder@gmail.com</span>
                 </span>
                 <span class="inline-flex items-center gap-1.5">
                     <flux:icon.map-pin class="size-4 text-[#D4A800]" />

@@ -20,9 +20,8 @@
                     <a href="{{ route('home') }}" class="py-1 transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('HOME') }}</a>
                     <a href="{{ route('services.index') }}" class="py-1 transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('SERVICES') }}</a>
                     <a href="{{ route('home') }}#projects" class="py-1 transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('PROJECTS') }}</a>
-                    <a href="{{ route('home') }}#process" class="py-1 transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('PROCESS') }}</a>
                     <a href="{{ route('home') }}#announcements" class="py-1 transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('ANNOUNCEMENTS') }}</a>
-                    <a href="{{ route('home') }}#testimonials" class="py-1 transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('REVIEWS') }}</a>
+                    <a href="{{ route('home') }}#testimonials" class="py-1 transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('FEEDBACK') }}</a>
                     <a href="{{ route('inquiry-form') }}" class="border-b-2 border-[#FFE000] py-1 text-zinc-950 dark:text-white">{{ __('CONTACT') }}</a>
                 </nav>
 
@@ -86,7 +85,6 @@
                     <a href="{{ route('home') }}" @click="mobileOpen = false" class="rounded-lg px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-900">{{ __('Home') }}</a>
                     <a href="{{ route('services.index') }}" @click="mobileOpen = false" class="rounded-lg px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-900">{{ __('Services') }}</a>
                     <a href="{{ route('home') }}#projects" @click="mobileOpen = false" class="rounded-lg px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-900">{{ __('Projects') }}</a>
-                    <a href="{{ route('home') }}#process" @click="mobileOpen = false" class="rounded-lg px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-900">{{ __('Process') }}</a>
                     <a href="{{ route('inquiry-form') }}" @click="mobileOpen = false" class="rounded-lg bg-[#FFE000]/20 px-3 py-2 font-semibold text-zinc-950 dark:text-[#FFE000]">{{ __('Contact') }}</a>
                 </div>
                 @auth
@@ -179,7 +177,7 @@
                                 </div>
                                 <div>
                                     <p class="text-sm font-bold text-zinc-950 dark:text-white">{{ __('Email') }}</p>
-                                    <p class="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">jgnorabuilders@gmail.com</p>
+                                    <p class="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">jdnorabuilder@gmail.com</p>
                                 </div>
                             </div>
                         </div>
@@ -228,186 +226,7 @@
                                 </div>
                             @endif
 
-                            <form
-                                action="/inquire"
-                                method="POST"
-                                x-data="{ submitting: false }"
-                                @submit="submitting = true"
-                                class="mt-6 space-y-6"
-                            >
-                                @csrf
-
-                                {{-- Client Information --}}
-                                <div>
-                                    <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                                        {{ __('Personal Information') }}
-                                    </h3>
-
-                                    <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                        <flux:input
-                                            name="name"
-                                            :label="__('Full Name*')"
-                                            :value="old('name')"
-                                            type="text"
-                                            required
-                                            placeholder="Juan Dela Cruz"
-                                        />
-
-                                        <flux:input
-                                            name="email"
-                                            :label="__('Email Address*')"
-                                            :value="old('email')"
-                                            type="email"
-                                            required
-                                            placeholder="juan@example.com"
-                                        />
-
-                                        <flux:input
-                                            name="phone"
-                                            :label="__('Phone Number*')"
-                                            :value="old('phone')"
-                                            type="text"
-                                            required
-                                            placeholder="09XX XXX XXXX"
-                                        />
-
-                                        <flux:input
-                                            name="address"
-                                            :label="__('Address*')"
-                                            :value="old('address')"
-                                            type="text"
-                                            required
-                                            placeholder="Street, Barangay, City"
-                                        />
-                                    </div>
-                                </div>
-
-                                {{-- Services Needed --}}
-                                <div class="border-t border-zinc-100 pt-6 dark:border-zinc-800">
-                                    <label class="block text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                                        {{ __('Services Needed*') }}
-                                    </label>
-                                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                                        {{ __('Select one or more services for your project.') }}
-                                    </p>
-
-                                    <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                                        @foreach ($services as $service)
-                                            @php($isChecked = in_array($service->id, old('services', [])))
-                                            <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm transition hover:border-[#FFE000] has-[:checked]:border-[#FFE000] has-[:checked]:bg-[#FFE000]/10 dark:border-zinc-700 dark:has-[:checked]:bg-[#FFE000]/15">
-                                                <input
-                                                    type="checkbox"
-                                                    name="services[]"
-                                                    value="{{ $service->id }}"
-                                                    @checked($isChecked)
-                                                    class="size-4 rounded border-zinc-300 accent-[#FFE000] focus:ring-[#FFE000]"
-                                                />
-                                                <span class="font-medium text-zinc-800 dark:text-zinc-200">
-                                                    {{ $service->service_name }}
-                                                </span>
-                                            </label>
-                                        @endforeach
-                                    </div>
-
-                                    @error('services')
-                                        <p class="mt-2 text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</p>
-                                    @enderror
-                                </div>
-
-                                {{-- Preferred Schedule --}}
-                                <div class="border-t border-zinc-100 pt-6 dark:border-zinc-800">
-                                    <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                                        {{ __('Preferred Schedule') }}
-                                    </h3>
-
-                                    <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                        <flux:input
-                                            name="first_date"
-                                            :label="__('First Choice Date*')"
-                                            :value="old('first_date')"
-                                            type="date"
-                                            min="{{ now()->addDay()->format('Y-m-d') }}"
-                                            required
-                                        />
-
-                                        <flux:input
-                                            name="second_date"
-                                            :label="__('Second Choice Date')"
-                                            :value="old('second_date')"
-                                            type="date"
-                                            min="{{ now()->addDay()->format('Y-m-d') }}"
-                                        />
-                                    </div>
-
-                                    <div class="mt-4">
-                                        <span class="block text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                                            {{ __('Preferred Time (for both dates)*') }}
-                                        </span>
-
-                                        <div class="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                                            @foreach ([
-                                                'morning' => ['label' => __('Morning'), 'hint' => '8:00 AM – 12:00 PM'],
-                                                'afternoon' => ['label' => __('Afternoon'), 'hint' => '1:00 PM – 5:00 PM'],
-                                                'anytime' => ['label' => __('Anytime'), 'hint' => __('Flexible schedule')],
-                                            ] as $value => $option)
-                                                <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 px-3.5 py-2.5 transition hover:border-[#FFE000] has-[:checked]:border-[#FFE000] has-[:checked]:bg-[#FFE000]/10 dark:border-zinc-700 dark:has-[:checked]:bg-[#FFE000]/15">
-                                                    <input
-                                                        type="radio"
-                                                        name="preferred_time"
-                                                        value="{{ $value }}"
-                                                        @checked(old('preferred_time', 'anytime') === $value)
-                                                        class="size-4 accent-[#FFE000]"
-                                                    />
-                                                    <span class="leading-tight">
-                                                        <span class="block text-sm font-semibold text-zinc-900 dark:text-white">{{ $option['label'] }}</span>
-                                                        <span class="block text-[11px] text-zinc-500 dark:text-zinc-400">{{ $option['hint'] }}</span>
-                                                    </span>
-                                                </label>
-                                            @endforeach
-                                        </div>
-
-                                        @error('preferred_time')
-                                            <p class="mt-2 text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</p>
-                                        @enderror
-                                    </div>
-                                </div>
-
-                                {{-- Project Description --}}
-                                <div class="border-t border-zinc-100 pt-6 dark:border-zinc-800">
-                                    <flux:textarea
-                                        name="job_description"
-                                        :label="__('Project / Inquiry Description*')"
-                                        rows="4"
-                                        required
-                                        :placeholder="__('Tell us about your project, scope, location notes, or specific requirements...')"
-                                    >{{ old('job_description') }}</flux:textarea>
-                                </div>
-
-                                {{-- Submit Button --}}
-                                <div class="pt-2">
-                                    <button
-                                        type="submit"
-                                        :disabled="submitting"
-                                        class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#FFE000] px-5 py-3 text-sm font-bold text-zinc-950 shadow-sm transition hover:bg-[#F2D200] active:bg-[#E6C700] focus:outline-hidden focus:ring-2 focus:ring-[#FFE000] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus:ring-offset-zinc-900"
-                                    >
-                                        <flux:icon.paper-airplane x-show="! submitting" class="size-4" />
-                                        <svg
-                                            x-show="submitting"
-                                            x-cloak
-                                            class="size-4 animate-spin text-zinc-950"
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            aria-hidden="true"
-                                        >
-                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                        </svg>
-                                        <span x-show="! submitting">{{ __('Submit Inquiry') }}</span>
-                                        <span x-show="submitting" x-cloak>{{ __('Submitting Inquiry...') }}</span>
-                                    </button>
-                                </div>
-                            </form>
+                            <livewire:client.inquiry-form />
                         </div>
                     </div>
                 </div>
@@ -434,7 +253,6 @@
                         <li><a href="{{ route('home') }}" class="transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('Home') }}</a></li>
                         <li><a href="{{ route('services.index') }}" class="transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('Services') }}</a></li>
                         <li><a href="{{ route('home') }}#projects" class="transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('Projects') }}</a></li>
-                        <li><a href="{{ route('home') }}#process" class="transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('How It Works') }}</a></li>
                         <li><a href="{{ route('home') }}#announcements" class="transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('Announcements') }}</a></li>
                         <li><a href="{{ route('inquiry-form') }}" class="transition hover:text-zinc-950 dark:hover:text-[#FFE000]">{{ __('Inquire Now') }}</a></li>
                     </ul>
@@ -453,7 +271,7 @@
                         </li>
                         <li class="flex items-center gap-2">
                             <flux:icon.envelope class="size-4 shrink-0 text-[#D4A800] dark:text-[#FFE000]" />
-                            <span>jgnorabuilders@gmail.com</span>
+                            <span>jdnorabuilder@gmail.com</span>
                         </li>
                     </ul>
                 </div>

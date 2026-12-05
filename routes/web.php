@@ -28,6 +28,10 @@ Route::livewire('/appointments', 'pages::appointments')
     ->name('appointments')
     ->middleware(['auth', 'can:manage-appointments']);
 
+Route::livewire('/tasks', 'pages::tasks')
+    ->name('tasks')
+    ->middleware(['auth', 'verified', 'can:manage-staff-tasks']);
+
 Route::livewire('/suppliers', 'pages::suppliers')
     ->name('suppliers')
     ->middleware(['auth', 'can:manage-suppliers']);

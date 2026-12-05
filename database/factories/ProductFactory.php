@@ -3,7 +3,6 @@
 namespace Database\Factories;
 
 use App\Models\Product;
-use App\Models\Service;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,7 +20,13 @@ class ProductFactory extends Factory
         return [
             'product_name' => fake()->words(3, true),
             'brand' => fake()->company(),
-            'service_id' => Service::factory(),
+            'category' => fake()->randomElement([
+                'Solar Panels',
+                'Electrical',
+                'Plumbing',
+                'Civil & Structural',
+                'Hardware',
+            ]),
             'img_path' => null,
             'unit_price' => fake()->randomFloat(2, 50, 25000),
             'is_active' => true,

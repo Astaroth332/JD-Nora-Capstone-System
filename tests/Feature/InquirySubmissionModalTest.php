@@ -1,5 +1,6 @@
 <?php
 
+use App\Ai\Agents\BookingAssistant;
 use App\Mail\AppointmentReminderMail;
 use App\Mail\BookingUpdateMail;
 use App\Models\Service;
@@ -7,30 +8,59 @@ use App\Models\User;
 use App\Notifications\QueuedResetPassword;
 use App\Notifications\QueuedVerifyEmail;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
 use function Pest\Laravel\followingRedirects;
 
 test('submitting an inquiry queues the booking email and renders the scheduled confirmation modal', function () {
     Mail::fake();
-    Http::fake();
 
-    User::factory()->create([
+    $staff = User::factory()->create([
         'role' => 'staff',
         'status' => 'available',
         'is_active' => true,
     ]);
 
     $service = Service::factory()->create(['service_name' => 'Solar Installation']);
-    $firstDate = now()->addDays(5)->format('Y-m-d');
-    $secondDate = now()->addDays(6)->format('Y-m-d');
+    $staff->services()->sync([$service->id]);
+
+    $firstCarbon = now()->addDays(5);
+
+    if ($firstCarbon->isSunday()) {
+        $firstCarbon = $firstCarbon->addDay();
+    }
+
+    $secondCarbon = $firstCarbon->copy()->addDay();
+
+    if ($secondCarbon->isSunday()) {
+        $secondCarbon = $secondCarbon->addDay();
+    }
+
+    $firstDate = $firstCarbon->format('Y-m-d');
+    $secondDate = $secondCarbon->format('Y-m-d');
+
+    BookingAssistant::fake([
+        [
+            'appointments' => [
+                [
+                    'service_ids' => [$service->id],
+                    'status' => 'pending',
+                    'staff_id' => $staff->id,
+                    'scheduled_date' => $firstDate,
+                    'period' => 'morning',
+                ],
+            ],
+            'ai_reasoning' => 'Assigned Solar Installation specialist on 1st choice morning.',
+            'email_summary' => 'Your Solar Installation visit has been scheduled.',
+        ],
+    ]);
 
     $response = followingRedirects()->post('/inquire', [
         'name' => 'Juan Dela Cruz',
         'email' => 'juan@example.com',
         'phone' => '09171234567',
         'address' => '65 National Road, Morong, Rizal',
+        'city' => 'Morong',
         'services' => [$service->id],
         'first_date' => $firstDate,
         'second_date' => $secondDate,
@@ -55,16 +85,23 @@ test('submitting an inquiry queues the booking email and renders the scheduled c
 
 test('submitting an inquiry when no staff is available queues the fallback email and renders the received modal', function () {
     Mail::fake();
-    Http::fake();
+    BookingAssistant::fake();
 
     $service = Service::factory()->create(['service_name' => 'Plumbing']);
-    $firstDate = now()->addDays(4)->format('Y-m-d');
+    $firstCarbon = now()->addDays(4);
+
+    if ($firstCarbon->isSunday()) {
+        $firstCarbon = $firstCarbon->addDay();
+    }
+
+    $firstDate = $firstCarbon->format('Y-m-d');
 
     $response = followingRedirects()->post('/inquire', [
         'name' => 'Maria Clara',
         'email' => 'maria@example.com',
         'phone' => '09181234567',
         'address' => 'Morong, Rizal',
+        'city' => 'Morong',
         'services' => [$service->id],
         'first_date' => $firstDate,
         'second_date' => null,

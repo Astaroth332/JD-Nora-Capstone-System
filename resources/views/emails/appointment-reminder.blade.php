@@ -9,8 +9,8 @@
     <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 14px 16px; margin: 16px 0;">
         <strong>Date:</strong> {{ $appointment->scheduled_date->format('l, F j, Y') }}<br>
         <strong>Time:</strong> {{ $appointment->formattedTimeRange() }}<br>
-        @if ($appointment->assignedStaff)
-            <strong>Assigned Staff:</strong> {{ $appointment->assignedStaff->name }}<br>
+        @if ($appointment->clientVisibleStaffName())
+            <strong>Assigned Technician:</strong> {{ $appointment->clientVisibleStaffName() }}<br>
         @endif
         @if ($appointment->inquiry && $appointment->inquiry->services->isNotEmpty())
             <strong>Services:</strong> {{ $appointment->inquiry->services->pluck('service_name')->join(', ') }}
@@ -28,7 +28,7 @@
 
     <p style="font-size: 13px; color: #555;">
         Online editing, rescheduling, and cancellation close 24 hours before your scheduled appointment.
-        For urgent changes, please call us at <strong>+63 912 345 6789</strong> or email <strong>jgnorabuilders@gmail.com</strong>.
+        For urgent changes, please call us at <strong>+63 912 345 6789</strong> or email <strong>jdnorabuilder@gmail.com</strong>.
     </p>
 
     <p style="margin-top: 24px;">We look forward to seeing you,<br><strong>{{ config('app.name') }}</strong></p>

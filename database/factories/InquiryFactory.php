@@ -20,6 +20,7 @@ class InquiryFactory extends Factory
     {
         return [
             'client_id' => Client::factory(),
+            'city' => fake()->randomElement(['Morong', 'Baras', 'Tanay', 'Teresa', 'Antipolo']),
             'job_description' => fake()->sentence(),
             'first_date_choice' => now()->addDays(2)->toDateString(),
             'second_date_choice' => now()->addDays(3)->toDateString(),

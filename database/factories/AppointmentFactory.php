@@ -27,6 +27,22 @@ class AppointmentFactory extends Factory
             'start_time' => '08:00:00',
             'end_time' => '12:00:00',
             'status' => 'pending',
+            'booking_source' => 'fallback',
+            'ai_reasoning' => null,
         ];
+    }
+
+    /**
+     * Indicate that the appointment could not be auto-scheduled and awaits client slot selection.
+     */
+    public function unassigned(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'user_id' => null,
+            'scheduled_date' => null,
+            'start_time' => null,
+            'end_time' => null,
+            'status' => 'unassigned',
+        ]);
     }
 }

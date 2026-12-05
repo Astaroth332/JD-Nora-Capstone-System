@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
 
         Gate::define('manage-appointments', fn (User $user): bool => $user->isAdmin());
+        Gate::define('manage-staff-tasks', fn (User $user): bool => $user->isStaff());
         Gate::define('register-staff', fn (User $user): bool => $user->isAdmin());
         Gate::define('manage-users', fn (User $user): bool => $user->isAdmin());
         Gate::define('manage-suppliers', fn (User $user): bool => $user->isAdmin());

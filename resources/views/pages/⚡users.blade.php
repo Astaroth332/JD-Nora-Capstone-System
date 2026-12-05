@@ -1,9 +1,11 @@
 <?php
 
+use App\Models\Service;
 use App\Models\User;
 use Flux\Flux;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -47,6 +49,11 @@ new #[Title('User Management')] class extends Component
     public string $status = 'available';
 
     public string $is_active = '1';
+
+    /**
+     * @var array<int, int|string>
+     */
+    public array $selectedServiceIds = [];
 
     public string $password = '';
 
@@ -103,12 +110,25 @@ new #[Title('User Management')] class extends Component
     }
 
     /**
+     * @return Collection<int, Service>
+     */
+    #[Computed]
+    public function activeServices(): Collection
+    {
+        return Service::query()
+            ->where('is_active', true)
+            ->orderBy('service_name')
+            ->get(['id', 'service_name']);
+    }
+
+    /**
      * @return LengthAwarePaginator<int, User>
      */
     #[Computed]
     public function users(): LengthAwarePaginator
     {
         return User::query()
+            ->with(['services' => fn ($query) => $query->orderBy('service_name')])
             ->when($this->roleFilter !== 'all', fn ($query) => $query->where('role', $this->roleFilter))
             ->when($this->statusFilter !== 'all', fn ($query) => $query->where('status', $this->statusFilter))
             ->when(trim($this->search) !== '', function ($query): void {
@@ -154,6 +174,8 @@ new #[Title('User Management')] class extends Component
             'role' => ['required', Rule::in(['admin', 'staff'])],
             'status' => ['required', Rule::in(['available', 'leave', 'unavailable'])],
             'is_active' => ['required', Rule::in(['1', '0'])],
+            'selectedServiceIds' => ['array'],
+            'selectedServiceIds.*' => ['integer', 'exists:services,id'],
             'password' => ['required', 'string', Password::default(), 'confirmed'],
         ]);
 
@@ -172,6 +194,11 @@ new #[Title('User Management')] class extends Component
         ]);
         $user->save();
 
+        $serviceIds = $validated['role'] === 'staff'
+            ? array_map('intval', $validated['selectedServiceIds'] ?? [])
+            : [];
+        $user->services()->sync($serviceIds);
+
         event(new Registered($user));
 
         unset($this->users, $this->stats);
@@ -189,7 +216,7 @@ new #[Title('User Management')] class extends Component
         Gate::authorize('manage-users');
 
         $this->resetValidation();
-        $user = User::query()->findOrFail($userId);
+        $user = User::query()->with('services')->findOrFail($userId);
 
         $this->editingUserId = $user->id;
         $this->fname = $user->fname;
@@ -203,6 +230,10 @@ new #[Title('User Management')] class extends Component
         $this->role = $user->role;
         $this->status = $user->status;
         $this->is_active = $user->is_active ? '1' : '0';
+        $this->selectedServiceIds = $user->services
+            ->pluck('id')
+            ->map(fn (int|string $id): string => (string) $id)
+            ->all();
         $this->password = '';
         $this->password_confirmation = '';
 
@@ -225,6 +256,8 @@ new #[Title('User Management')] class extends Component
             'role' => ['required', Rule::in(['admin', 'staff'])],
             'status' => ['required', Rule::in(['available', 'leave', 'unavailable'])],
             'is_active' => ['required', Rule::in(['1', '0'])],
+            'selectedServiceIds' => ['array'],
+            'selectedServiceIds.*' => ['integer', 'exists:services,id'],
             'password' => ['nullable', 'string', Password::default(), 'confirmed'],
         ]);
 
@@ -261,6 +294,11 @@ new #[Title('User Management')] class extends Component
         }
 
         $user->forceFill($attributes)->save();
+
+        $serviceIds = $validated['role'] === 'staff'
+            ? array_map('intval', $validated['selectedServiceIds'] ?? [])
+            : [];
+        $user->services()->sync($serviceIds);
 
         unset($this->users, $this->stats);
         $this->showEditModal = false;
@@ -322,6 +360,7 @@ new #[Title('User Management')] class extends Component
         $this->role = 'staff';
         $this->status = 'available';
         $this->is_active = '1';
+        $this->selectedServiceIds = [];
         $this->password = '';
         $this->password_confirmation = '';
     }
@@ -448,10 +487,10 @@ new #[Title('User Management')] class extends Component
             <table class="min-w-full divide-y divide-zinc-200 text-left text-sm dark:divide-zinc-800">
                 <thead>
                     <tr class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                        <th scope="col" class="py-3.5 pl-5 pr-3">{{ __('ID') }}</th>
-                        <th scope="col" class="px-3 py-3.5">{{ __('Full Name') }}</th>
+                        <th scope="col" class="py-3.5 pl-5 pr-3">{{ __('Full Name') }}</th>
                         <th scope="col" class="px-3 py-3.5">{{ __('Email Address') }}</th>
                         <th scope="col" class="px-3 py-3.5">{{ __('Role') }}</th>
+                        <th scope="col" class="px-3 py-3.5">{{ __('Specialties') }}</th>
                         <th scope="col" class="px-3 py-3.5">{{ __('Status') }}</th>
                         <th scope="col" class="px-3 py-3.5">{{ __('Account') }}</th>
                         <th scope="col" class="px-3 py-3.5">{{ __('Joined') }}</th>
@@ -464,11 +503,7 @@ new #[Title('User Management')] class extends Component
                             wire:key="user-row-{{ $user->id }}"
                             class="transition hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40"
                         >
-                            <td class="whitespace-nowrap py-3.5 pl-5 pr-3 font-medium text-zinc-500 dark:text-zinc-400">
-                                {{ str_pad((string) $user->id, 3, '0', STR_PAD_LEFT) }}
-                            </td>
-
-                            <td class="px-3 py-3.5">
+                            <td class="py-3.5 pl-5 pr-3">
                                 <p class="font-semibold text-zinc-900 dark:text-white">{{ $user->name }}</p>
                                 <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ $user->phone_number }}</p>
                             </td>
@@ -481,6 +516,25 @@ new #[Title('User Management')] class extends Component
                                 <span class="inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold {{ $this->rolePillClasses($user->role) }}">
                                     {{ ucfirst($user->role) }}
                                 </span>
+                            </td>
+
+                            <td class="max-w-[220px] px-3 py-3.5">
+                                @if ($user->role === 'staff')
+                                    <div class="flex flex-wrap gap-1">
+                                        @forelse ($user->services as $service)
+                                            <span
+                                                wire:key="user-{{ $user->id }}-specialty-{{ $service->id }}"
+                                                class="inline-flex items-center rounded-full bg-[#FFE000]/25 px-2 py-0.5 text-[11px] font-semibold text-zinc-900 dark:bg-[#FFE000]/15 dark:text-[#FFE000]"
+                                            >
+                                                {{ $service->service_name }}
+                                            </span>
+                                        @empty
+                                            <span class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('No specialties') }}</span>
+                                        @endforelse
+                                    </div>
+                                @else
+                                    <span class="text-xs text-zinc-400 dark:text-zinc-500">—</span>
+                                @endif
                             </td>
 
                             <td class="whitespace-nowrap px-3 py-3.5">
@@ -622,7 +676,7 @@ new #[Title('User Management')] class extends Component
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <flux:field>
                         <flux:label>{{ __('Role*') }}</flux:label>
-                        <flux:select wire:model="role">
+                        <flux:select wire:model.live="role">
                             <flux:select.option value="staff">{{ __('Staff') }}</flux:select.option>
                             <flux:select.option value="admin">{{ __('Admin') }}</flux:select.option>
                         </flux:select>
@@ -648,6 +702,40 @@ new #[Title('User Management')] class extends Component
                         <flux:error name="is_active" />
                     </flux:field>
                 </div>
+
+                @if ($role === 'staff')
+                    <div class="rounded-xl border border-zinc-200/90 bg-zinc-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-200">
+                            {{ __('Service Specialties') }}
+                        </label>
+                        <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                            {{ __('Select all services this staff member is qualified to handle.') }}
+                        </p>
+
+                        <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            @forelse ($this->activeServices as $service)
+                                <label
+                                    wire:key="add-service-{{ $service->id }}"
+                                    class="flex cursor-pointer items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs transition hover:border-[#FFE000] dark:border-zinc-700 dark:bg-zinc-900"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        wire:model="selectedServiceIds"
+                                        value="{{ $service->id }}"
+                                        class="size-4 rounded border-zinc-300 accent-[#FFE000]"
+                                    />
+                                    <span class="font-medium text-zinc-800 dark:text-zinc-200">{{ $service->service_name }}</span>
+                                </label>
+                            @empty
+                                <p class="text-xs text-zinc-500 sm:col-span-2">{{ __('No active services available.') }}</p>
+                            @endforelse
+                        </div>
+
+                        @error('selectedServiceIds')
+                            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endif
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <flux:input wire:model="password" :label="__('Password*')" type="password" required viewable />
@@ -699,7 +787,7 @@ new #[Title('User Management')] class extends Component
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <flux:field>
                         <flux:label>{{ __('Role*') }}</flux:label>
-                        <flux:select wire:model="role">
+                        <flux:select wire:model.live="role">
                             <flux:select.option value="staff">{{ __('Staff') }}</flux:select.option>
                             <flux:select.option value="admin">{{ __('Admin') }}</flux:select.option>
                         </flux:select>
@@ -725,6 +813,40 @@ new #[Title('User Management')] class extends Component
                         <flux:error name="is_active" />
                     </flux:field>
                 </div>
+
+                @if ($role === 'staff')
+                    <div class="rounded-xl border border-zinc-200/90 bg-zinc-50/70 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-200">
+                            {{ __('Service Specialties') }}
+                        </label>
+                        <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                            {{ __('Assign one or more services this staff member can perform.') }}
+                        </p>
+
+                        <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            @forelse ($this->activeServices as $service)
+                                <label
+                                    wire:key="edit-service-{{ $service->id }}"
+                                    class="flex cursor-pointer items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs transition hover:border-[#FFE000] dark:border-zinc-700 dark:bg-zinc-900"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        wire:model="selectedServiceIds"
+                                        value="{{ $service->id }}"
+                                        class="size-4 rounded border-zinc-300 accent-[#FFE000]"
+                                    />
+                                    <span class="font-medium text-zinc-800 dark:text-zinc-200">{{ $service->service_name }}</span>
+                                </label>
+                            @empty
+                                <p class="text-xs text-zinc-500 sm:col-span-2">{{ __('No active services available.') }}</p>
+                            @endforelse
+                        </div>
+
+                        @error('selectedServiceIds')
+                            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endif
 
                 <div class="border-t border-zinc-100 pt-4 dark:border-zinc-800">
                     <p class="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
